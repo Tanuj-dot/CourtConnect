@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Football Match Finder + Community League</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .card { @apply bg-white rounded-2xl shadow-md p-4; }
+    .muted { @apply text-gray-500 text-sm; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-sky-50 to-indigo-50 p-6">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <header>
+      <h1 class="text-3xl font-extrabold text-center text-slate-800">Live Football + Community League</h1>
+      <p class="text-center muted">Check global matches AND create your own IRL team league!</p>
+    </header>
+
+    <main class="grid md:grid-cols-2 gap-6">
+      <!-- Global Football Matches (same as before) -->
+      <section class="card">
+        <h2 class="font-semibold mb-2">Live & Recent Matches</h2>
+        <div id="matchesList" class="mt-4 space-y-3"></div>
+        <div id="emptyNotice" class="mt-4 muted">No matches yet. Try demo mode.</div>
+      </section>
+
+      <!-- IRL Community League -->
+      <section class="card">
+        <h2 class="font-semibold mb-2">IRL Community League</h2>
+        <!-- Team Creation Form -->
+        <form id="teamForm" class="grid gap-2 mb-4">
+          <input id="teamName" placeholder="Team name" class="border rounded p-2" required />
+          <input id="teamArea" placeholder="Area (e.g., Doha)" class="border rounded p-2" required />
+          <button class="bg-green-600 text-white rounded p-2">Create Team</button>
+        </form>
+
+        <!-- Record Match Form -->
+        <form id="resultForm" class="grid gap-2 mb-4">
+          <select id="teamA" class="border rounded p-2"></select>
+          <select id="teamB" class="border rounded p-2"></select>
+          <div class="flex gap-2">
+            <input type="number" id="scoreA" placeholder="Team A goals" class="border rounded p-2 w-full" />
+            <input type="number" id="scoreB" placeholder="Team B goals" class="border rounded p-2 w-full" />
+          </div>
+          <button class="bg-blue-600 text-white rounded p-2">Record Result</button>
+        </form>
+
+        <!-- League Table -->
+        <div>
+          <h3 class="font-semibold mb-2">League Standings</h3>
+          <table class="w-full border-collapse text-sm">
+            <thead>
+              <tr class="bg-gray-100">
+                <th class="p-2 text-left">Team</th>
+                <th class="p-2">Area</th>
+                <th class="p-2">Pts</th>
+                <th class="p-2">W</th>
+                <th class="p-2">D</th>
+                <th class="p-2">L</th>
+              </tr>
+            </thead>
+            <tbody id="leagueTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /*******************************
+     * DEMO MATCHES (Global API part)
+     *******************************/
+    const DEMO_MATCHES = [
+      { id: 1, home: "Oldtown United", away: "Riverside FC", score: "2 - 1", status: "LIVE" },
+      { id: 2, home: "Seaside Rovers", away: "Mountain Top", score: "0 - 0", status: "FT" }
+    ];
+    const matchesList = document.getElementById("matchesList");
+    const emptyNotice = document.getElementById("emptyNotice");
+    function renderGlobalMatches() {
+      matchesList.innerHTML = "";
+      DEMO_MATCHES.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "p-3 border rounded-lg flex justify-between";
+        div.innerHTML = `<div>${m.home} vs ${m.away}</div><div class="font-bold">${m.score} (${m.status})</div>`;
+        matchesList.appendChild(div);
+      });
+      emptyNotice.style.display = DEMO_MATCHES.length ? "none" : "block";
+    }
+    renderGlobalMatches();
+
+    /****************************
+     * IRL LEAGUE IMPLEMENTATION
+     ****************************/
+    const teamForm = document.getElementById("teamForm");
+    const teamName = document.getElementById("teamName");
+    const teamArea = document.getElementById("teamArea");
+    const resultForm = document.getElementById("resultForm");
+    const teamA = document.getElementById("teamA");
+    const teamB = document.getElementById("teamB");
+    const scoreA = document.getElementById("scoreA");
+    const scoreB = document.getElementById("scoreB");
+    const leagueTable = document.getElementById("leagueTable");
+
+    let teams = [];
+
+    function updateTeamSelects() {
+      [teamA, teamB].forEach(sel => {
+        sel.innerHTML = teams.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+      });
+    }
+
+    function renderLeague() {
+      leagueTable.innerHTML = "";
+      const sorted = [...teams].sort((a,b) => b.points - a.points);
+      sorted.forEach(t => {
+        const row = document.createElement("tr");
+        row.innerHTML = `<td class="p-2">${t.name}</td>
+                         <td class="p-2">${t.area}</td>
+                         <td class="p-2 text-center">${t.points}</td>
+                         <td class="p-2 text-center">${t.wins}</td>
+                         <td class="p-2 text-center">${t.draws}</td>
+                         <td class="p-2 text-center">${t.losses}</td>`;
+        leagueTable.appendChild(row);
+      });
+    }
+
+    teamForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const id = Date.now();
+      teams.push({ id, name: teamName.value, area: teamArea.value, points: 0, wins:0, draws:0, losses:0 });
+      teamName.value = "";
+      teamArea.value = "";
+      updateTeamSelects();
+      renderLeague();
+    });
+
+    resultForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const idA = parseInt(teamA.value);
+      const idB = parseInt(teamB.value);
+      if (idA === idB) return alert("Pick two different teams!");
+      const tA = teams.find(t => t.id === idA);
+      const tB = teams.find(t => t.id === idB);
+      const gA = parseInt(scoreA.value);
+      const gB = parseInt(scoreB.value);
+
+      if (isNaN(gA) || isNaN(gB)) return alert("Enter valid scores");
+
+      if (gA > gB) { tA.wins++; tA.points+=3; tB.losses++; }
+      else if (gB > gA) { tB.wins++; tB.points+=3; tA.losses++; }
+      else { tA.draws++; tB.draws++; tA.points++; tB.points++; }
+
+      scoreA.value = scoreB.value = "";
+      renderLeague();
+    });
+  </script>
+</body>
+</html>
